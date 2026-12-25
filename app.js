@@ -231,7 +231,7 @@ function save(){ _affIdx = null; localStorage.setItem(LS_KEY, JSON.stringify(sta
    plus tard ; les 10 derniers jours sont conservés. L'accès au dossier (« handle ») ne peut pas être
    mémorisé dans localStorage : il est gardé dans IndexedDB. Selon les réglages du navigateur, une
    confirmation d'accès peut être redemandée à chaque session : on la déclenche au premier clic. */
-const APP_BUILD = '2026-11-21';
+const APP_BUILD = '2026-12-25';
 const sauvDispo = () => !!window.showDirectoryPicker;
 let sauvTimer = null, sauvEtat = { ok: null, quand: null, msg: '' };
 function fsdb(){
@@ -939,7 +939,9 @@ function migrate(){
   const fusions = fusionnerFichesEnDouble();
   if (fusions.length) bannerMsg = (bannerMsg ? bannerMsg + '<br>' : '') + 'Fiches en double réunies (un seul frère, une seule fiche) : '
     + esc([...new Set(fusions)].join(', ')) + '. Tout son historique est maintenant sur une seule fiche.';
-  state.version = 19;
+  // v20 : calendrier des homélies du 1er semestre 2027 (et fêtes correspondantes), sans écraser l'existant
+  if ((state.version || 2) < 20) importerDonnees2027();
+  state.version = 20;
 }
 const SERVICES_FRANCOPHONES = ['hebdomadier','lecteur','lecteur2','chantre_pu','chantre_pu2','lecteur_table','epitre'];
 // Affectations à nom libre dont le nom correspond exactement à une (seule) fiche : on les rattache à la fiche
@@ -3632,6 +3634,94 @@ function importerDonnees2026(){
   if (nbF || nbH){
     bannerMsg = `Chargement initial 2026 : ${nbF} fêtes et ${nbH} homélies ajoutées (modifiables comme les autres).`
       + (inconnus.length ? ` Homélies en « invité », nom non trouvé dans les fiches : <b>${[...new Set(inconnus)].map(esc).join(', ')}</b> — cliquer sur la case pour les rattacher à une fiche si besoin.` : '');
+  }
+}
+
+/* ================= 1er semestre 2027 (« Calendrier des homélies – 1er semestre 2027 ») =================
+   Fêtes du calendrier ajoutées seulement si le jour n'en a pas encore ; homélies seulement si la case est vide.
+   Veillée pascale (« Dimanche 28 » sur le calendrier) : posée sur le samedi 27, la veillée étant célébrée le samedi soir,
+   pour garder une case par homéliste (le jour de Pâques reste à P. Louis-Marie). */
+const FETES_2027 = [
+  ['2027-01-01','Ste Marie, Mère de Dieu','solennite'], ['2027-01-03','Épiphanie du Seigneur','solennite'],
+  ['2027-01-10','Baptême du Seigneur','fete'], ['2027-01-17','2e dimanche du temps ordinaire','dimanche'],
+  ['2027-01-24','3e dimanche du temps ordinaire','dimanche'],
+  ['2027-01-26','Sts Robert, Albéric et Étienne, abbés de Cîteaux','solennite'],
+  ['2027-01-31','4e dimanche du temps ordinaire','dimanche'],
+  ['2027-02-07','5e dimanche du temps ordinaire','dimanche'], ['2027-02-10','Mercredi des Cendres','fete'],
+  ['2027-02-14','1er dimanche de Carême','dimanche'], ['2027-02-21','2e dimanche de Carême','dimanche'],
+  ['2027-02-28','3e dimanche de Carême','dimanche'],
+  ['2027-03-07','4e dimanche de Carême (Lætare)','dimanche'], ['2027-03-14','5e dimanche de Carême','dimanche'],
+  ['2027-03-19','St Joseph','solennite'], ['2027-03-21','Dimanche des Rameaux','dimanche'],
+  ['2027-03-25','Jeudi Saint','fete'], ['2027-03-27','Samedi Saint (Veillée pascale)','fete'],
+  ['2027-03-28','Pâques','solennite'],
+  ['2027-04-04','2e dimanche de Pâques (Miséricorde)','dimanche'], ['2027-04-05','Annonciation du Seigneur','solennite'],
+  ['2027-04-11','3e dimanche de Pâques','dimanche'], ['2027-04-16','St Benoît-Joseph Labre','fete'],
+  ['2027-04-18','4e dimanche de Pâques','dimanche'], ['2027-04-25','5e dimanche de Pâques','dimanche'],
+  ['2027-05-02','6e dimanche de Pâques','dimanche'], ['2027-05-06','Ascension du Seigneur','solennite'],
+  ['2027-05-09','7e dimanche de Pâques','dimanche'], ['2027-05-16','Pentecôte','solennite'],
+  ['2027-05-23','Sainte Trinité','solennite'], ['2027-05-30','Saint-Sacrement (Fête-Dieu)','solennite'],
+  ['2027-06-04','Sacré-Cœur de Jésus','solennite'], ['2027-06-06','10e dimanche du temps ordinaire','dimanche'],
+  ['2027-06-13','11e dimanche du temps ordinaire','dimanche'], ['2027-06-20','12e dimanche du temps ordinaire','dimanche'],
+  ['2027-06-24','Nativité de St Jean-Baptiste','solennite'], ['2027-06-27','13e dimanche du temps ordinaire','dimanche'],
+  ['2027-06-29','Sts Pierre et Paul','solennite'],
+];
+const HOMELIES_2027 = [
+  ['2027-01-01','P. Georges'], ['2027-01-03','F. Godefroid'], ['2027-01-10','P. Joseph'], ['2027-01-17','P. Jean-Théophane'],
+  ['2027-01-24','Mgr Aupetit'], ['2027-01-26','Mgr Aupetit'], ['2027-01-31','Mgr Aupetit'],
+  ['2027-02-07','P. Antoine'], ['2027-02-10','RPA'], ['2027-02-14','P. Alexandre'], ['2027-02-21','P. Nathanaël'],
+  ['2027-02-28','P. Joaquim'],
+  ['2027-03-07','F. Dismas'], ['2027-03-14','P. Timothée'], ['2027-03-19','P. Raphaël'], ['2027-03-21','RPA'],
+  ['2027-03-25','RPA'], ['2027-03-27','RPA'], ['2027-03-28','P. Louis-Marie'],
+  ['2027-04-04','P. Augustin'], ['2027-04-05','P. Sébastien'], ['2027-04-11','P. Vianney'], ['2027-04-16','P. Maître'],
+  ['2027-04-18','P. Guillaume'], ['2027-04-25','P. Alexandre'],
+  ['2027-05-02','P. Xavier'], ['2027-05-06','Dom Petr'], ['2027-05-09','P. Adam'], ['2027-05-16','P. Georges'],
+  ['2027-05-23','F. Godefroid'], ['2027-05-30','P. Joseph'],
+  ['2027-06-04','P. Jean-Théophane'], ['2027-06-06','P. Antoine'], ['2027-06-13','P. Nathanaël'], ['2027-06-20','F. Dismas'],
+  ['2027-06-24','P. Timothée'], ['2027-06-27','P. Louis-Marie'], ['2027-06-29','P. Raphaël'],
+];
+// Fiche d'un homéliste : nom exact, fiche de fonction (R.P. Abbé désigné dans Réglages), sinon prêtre ou diacre
+// unique portant ce prénom (« P. Alexandre » ↔ fiche « Alexandre »). null → case « invité » (nom libre).
+function ficheHomeliste(nom){
+  const actifs = state.moines.filter(m => m.actif !== false);
+  if (nom === 'RPA'){
+    const abbe = state.settings.abbeId ? monkById(state.settings.abbeId) : null;
+    return abbe || state.moines.find(x => normNom(x.nom) === normNom('R.P. Abbé')) || null;
+  }
+  const exact = actifs.filter(m => normNom(m.nom) === normNom(nom));
+  if (exact.length === 1) return exact[0];
+  // Fiche du nom devenue inactive (ex. « P. Augustin », suivi sous « P. Prieur ») : la fiche active de la même
+  // personne (mêmes dates de naissance et d'entrée)
+  const inactif = state.moines.find(m => m.actif === false && normNom(m.nom) === normNom(nom));
+  if (inactif && inactif.naissance && inactif.entree){
+    const jumeaux = actifs.filter(m => m.naissance === inactif.naissance && m.entree === inactif.entree);
+    if (jumeaux.length === 1) return jumeaux[0];
+  }
+  const p = prenomDe(nom);
+  if (!p || ROLES.includes(p)) return null;
+  const memePrenom = actifs.filter(m => (m.statut === 'pretre' || m.statut === 'diacre') && prenomDe(m.nom) === p);
+  return memePrenom.length === 1 ? memePrenom[0] : null;
+}
+function importerDonnees2027(){
+  let nbF = 0, nbH = 0, dejaH = 0;
+  const inconnus = [];
+  for (const [date, nom, rang] of FETES_2027){
+    if (feteOn(date)) continue;
+    state.fetes.push({ id:'f'+(state.seq.fete++), date, nom, rang }); nbF++;
+  }
+  for (const [date, nom] of HOMELIES_2027){
+    if (findAssign('homelie', sundayOf(date), date)) { dejaH++; continue; }
+    const m = ficheHomeliste(nom);
+    if (!m) inconnus.push(nom);
+    state.affectations.push({ id:'a'+(state.seq.affect++), serviceId:'homelie', semaine: sundayOf(date), date,
+      moineId: m ? m.id : null, nomLibre: m ? null : nom.replace('RPA', 'R.P. Abbé'), verrouille:false });
+    nbH++;
+  }
+  _affIdx = null;
+  if (nbF || nbH){
+    bannerMsg = (bannerMsg ? bannerMsg + '<br>' : '') + `Calendrier des homélies du 1er semestre 2027 chargé : ${nbH} homélies`
+      + (nbF ? ` et ${nbF} fêtes` : '') + ' ajoutées (modifiables comme les autres)'
+      + (dejaH ? `, ${dejaH} case${dejaH>1?'s':''} déjà remplie${dejaH>1?'s':''} laissée${dejaH>1?'s':''} telle${dejaH>1?'s':''} quelle${dejaH>1?'s':''}` : '') + '.'
+      + (inconnus.length ? ` En « invité » (pas de fiche à ce nom) : <b>${[...new Set(inconnus)].map(esc).join(', ')}</b>.` : '');
   }
 }
 
